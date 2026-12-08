@@ -120,7 +120,7 @@ The two questions focus on SAGE's objectives of stroke recovery and preservation
 | HYPIR | 28.6% | 71.4% | 0% |
 | **SAGE** | **100%** | **0%** | **0%** |
 
-In the small-scale expert evaluation, SAGE achieved at least partial recovery of damaged strokes in 100% of judgments, compared with 57.1%–78.6% for the baselines. SAGE received correct-recovery and faithful-preservation ratings in 28.6% and 100% of judgments, respectively. Blind-Omni, the strongest baseline on both criteria, received these ratings in 14.3% and 42.9% of judgments, respectively.
+In the small-scale expert evaluation, SAGE outperformed Blind-Omni, the strongest baseline on both criteria, in correct recovery of damaged strokes (28.6% vs. 14.3%) and faithful preservation of intact strokes (100% vs. 42.9%).
 
 ### Comment 6. Why does the main text report a PSNR of 26.080 while the table reports 26.077?
 
