@@ -12,7 +12,7 @@
 
 ## General Response
 
-We thank the reviewers for their careful assessment. We conducted two additional experiments. First, we evaluated SAGE on historical Chinese document patches with synthetic damage from the public HDR28K dataset to assess its applicability to another writing system. Second, we evaluated SAGE on Manchu manuscript pages with simulated damage based on patterns observed in other historical documents. SAGE achieved the highest R-Recovery and RFS among the methods compared in both experiments. The full results are reported below. We will also provide further details on the construction of the original Manchu benchmark, the metric calculations, and the settings used for baseline comparisons.
+We thank the reviewers for their careful assessment. We conducted two additional experiments. First, we evaluated SAGE on historical Chinese document patches with synthetic damage from the public HDR28K dataset to assess its applicability to another writing system. Second, we evaluated SAGE on Manchu manuscript pages with simulated damage based on patterns observed in other historical documents. SAGE achieved the highest R-Recovery and RFS among the methods compared in both experiments. We also conducted a small-scale expert evaluation of damaged-stroke recovery and intact-stroke preservation. We will provide further details on the construction of the original Manchu benchmark, the metric calculations, and the settings used for baseline comparisons.
 
 ## Reviewer 1 (6368)
 
@@ -64,7 +64,7 @@ Blind-Omni represents blind image inpainting, GSDM represents text-image restora
 
 | Baseline | Inference settings for the original Manchu experiment |
 |---|---|
-| Blind-Omni | The degraded image is fed directly into the official pretrained model. [Add the input dimensions and checkpoint identifier.] |
+| Blind-Omni | The degraded image is fed directly into the official pretrained model using the authors’ [Blind_Omni_Wav_Net implementation](https://github.com/shrutiphutke/Blind_Omni_Wav_Net). |
 | GSDM | The official structure prediction and restoration modules are used. The input size is 64 × 256 (height × width), and inference uses one sampling step. The model predicts the structure from the degraded image. |
 | DiffBIR | Official v2.1 implementation, 1× denoising, LLaVA-generated captions, `cfg_scale=8`, and `noise_aug=0`. The cleaning module uses a tile size of 256 and a stride of 128. The VAE uses a tile size of 256, and the diffusion module uses a tile size of 512 and a stride of 256. |
 | HYPIR | Official weights based on Stable Diffusion 2.1 Base, LoRA rank 256, `model_t=200`, and `coeff_t=200`. Inference uses 4× upscaling, a tile size of 512, a stride of 256, and a random seed of 231. The output is resized to the reference image dimensions before scoring. |
@@ -91,7 +91,36 @@ Within the gating loss, the weights for patch-level focal BCE, patch-level Tvers
 
 **Author response**
 
-Fig. 3 shows local examples of damaged strokes and adjacent intact strokes. A missing, incorrectly connected, or spurious stroke can alter a character even when relatively few pixels change. Direct assessment of stroke structure would therefore complement the regional scores. We plan to ask experts familiar with Manchu to inspect corresponding regions of the restored images with the method names concealed. They will assess separately whether damaged strokes were restored correctly and whether intact strokes were altered. The assessment will include an “unable to judge” option.
+Fig. 3 shows local examples of damaged strokes and adjacent intact strokes. A missing, incorrectly connected, or spurious stroke can alter a character even when relatively few pixels change. To complement the regional metrics, we conducted a small-scale expert evaluation of the restoration outputs.
+
+**Expert evaluation questions**
+
+1. **Q1. Damaged-stroke recovery.** How accurately are the damaged character strokes restored compared with the original reference? Response options were **Correctly restored**, **Partially restored**, **Incorrectly restored or missing**, and **Unable to judge**.
+2. **Q2. Intact-stroke preservation.** Are the original undamaged character strokes faithfully preserved? Response options were **Faithfully preserved**, **Minor unintended modifications**, **Significant unintended modifications**, and **Unable to judge**.
+
+The two questions focus on SAGE's objectives of stroke recovery and preservation and avoid introducing subjective aesthetic judgments. The tables report the percentage of judgments in each response category. No expert selected “Unable to judge.”
+
+**Q1. Damaged-stroke recovery**
+
+| Method | Correctly restored | Partially restored | Incorrectly restored or missing |
+|---|---:|---:|---:|
+| GSDM | 0% | 70% | 30% |
+| Blind-Omni | 0% | 60% | 40% |
+| DiffBIR | 0% | 80% | 20% |
+| HYPIR | 0% | 70% | 30% |
+| **SAGE** | **10%** | **90%** | **0%** |
+
+**Q2. Intact-stroke preservation**
+
+| Method | Faithfully preserved | Minor unintended modifications | Significant unintended modifications |
+|---|---:|---:|---:|
+| GSDM | 0% | 0% | 100% |
+| Blind-Omni | 60% | 40% | 0% |
+| DiffBIR | 10% | 80% | 10% |
+| HYPIR | 40% | 60% | 0% |
+| **SAGE** | **100%** | **0%** | **0%** |
+
+For SAGE, experts judged damaged strokes correctly restored in 10% of assessments and partially restored in 90%. All assessments rated intact strokes as faithfully preserved. These results provide preliminary evidence of intact-stroke preservation.
 
 ### Comment 6. Why does the main text report a PSNR of 26.080 while the table reports 26.077?
 
@@ -195,10 +224,10 @@ A particularly consequential failure is a visually plausible added stroke that c
 
 We added experiments on historical Chinese document patches from HDR28K and Manchu manuscript pages with simulated naturalistic damage. SAGE obtained RFS values of **0.269** and **0.604**, respectively. These experiments provide additional evidence about performance on another writing system and on damage modeled on patterns observed in historical documents. Severe stroke loss, overlapping characters, fading, staining, and different handwriting styles still require separate evaluation.
 
-We plan to ask experts to assess the accuracy of damaged-stroke recovery and the preservation of intact strokes with the method names concealed. We will then examine how closely their judgments agree with the regional metrics.
+In a small-scale expert evaluation, 10% of the judgments classified SAGE's damaged strokes as correctly restored and 90% as partially restored. All judgments classified intact strokes as faithfully preserved. Quantifying agreement between expert judgments and the regional metrics would require a larger evaluation with paired expert ratings and metric scores.
 
 ## Closing Remarks
 
 SAGE achieved the highest R-Recovery and RFS among the methods compared on both sets of supplementary samples. We will specify the samples and conditions to which these conclusions apply and provide further details on data construction, evaluation, and inference to support reproducibility.
 
-For the original synthetic benchmark, we used a generative model with predefined masks on clean manuscript images and had experts review the results for visual realism. A blinded expert assessment of the restored strokes is planned as a separate evaluation. We will clarify the dataset construction process and release the degradation generation pipeline. We also plan to develop additional Manchu datasets with simulated naturalistic damage.
+For the original synthetic benchmark, experts reviewed the generated degradations for visual realism. The small-scale expert evaluation examined the restored strokes. We will clarify the dataset construction process and release the degradation generation pipeline. We also plan to develop additional Manchu datasets with simulated naturalistic damage.
