@@ -60,7 +60,7 @@ RGB pixel values are normalized to $[0,1]$. To compute local recovery, we aggreg
 
 **Author response**
 
-Blind-Omni represents blind image inpainting, GSDM represents text-image restoration, and DiffBIR and HYPIR represent general-purpose image restoration. All four baselines use their official pretrained weights, with no fine-tuning on the Manchu training set. SAGE was trained on the Manchu training set used in this study. All methods were evaluated on the same test set and scored using the same protocol.
+Blind-Omni represents blind image inpainting, GSDM represents text-image restoration, and DiffBIR and HYPIR represent general-purpose image restoration. All four baselines use their official pretrained weights. SAGE was trained on the Manchu training set used in this study. All methods were evaluated on the same test set and scored using the same protocol.
 
 | Baseline | Inference settings for the original Manchu experiment |
 |---|---|
@@ -104,23 +104,23 @@ The two questions focus on SAGE's objectives of stroke recovery and preservation
 
 | Method | Correctly restored | Partially restored | Incorrectly restored or missing |
 |---|---:|---:|---:|
-| GSDM | 0% | 70% | 30% |
-| Blind-Omni | 0% | 60% | 40% |
-| DiffBIR | 0% | 80% | 20% |
-| HYPIR | 0% | 70% | 30% |
-| **SAGE** | **10%** | **90%** | **0%** |
+| GSDM | 0% | 57.1% | 42.9% |
+| Blind-Omni | 14.3% | 50% | 35.7% |
+| DiffBIR | 0% | 78.6% | 21.4% |
+| HYPIR | 7.1% | 64.3% | 28.6% |
+| **SAGE** | **28.6%** | **71.4%** | **0%** |
 
 **Q2. Intact-stroke preservation**
 
 | Method | Faithfully preserved | Minor unintended modifications | Significant unintended modifications |
 |---|---:|---:|---:|
 | GSDM | 0% | 0% | 100% |
-| Blind-Omni | 60% | 40% | 0% |
-| DiffBIR | 10% | 80% | 10% |
-| HYPIR | 40% | 60% | 0% |
+| Blind-Omni | 42.9% | 57.1% | 0% |
+| DiffBIR | 7.1% | 71.4% | 21.4% |
+| HYPIR | 28.6% | 71.4% | 0% |
 | **SAGE** | **100%** | **0%** | **0%** |
 
-For SAGE, experts judged damaged strokes correctly restored in 10% of assessments and partially restored in 90%. All assessments rated intact strokes as faithfully preserved. These results provide preliminary evidence of intact-stroke preservation.
+In the small-scale expert evaluation, SAGE achieved at least partial recovery of damaged strokes in 100% of judgments, compared with 57.1%–78.6% for the baselines. SAGE received correct-recovery and faithful-preservation ratings in 28.6% and 100% of judgments, respectively. Blind-Omni, the strongest baseline on both criteria, received these ratings in 14.3% and 42.9% of judgments, respectively.
 
 ### Comment 6. Why does the main text report a PSNR of 26.080 while the table reports 26.077?
 
@@ -224,7 +224,7 @@ A particularly consequential failure is a visually plausible added stroke that c
 
 We added experiments on historical Chinese document patches from HDR28K and Manchu manuscript pages with simulated naturalistic damage. SAGE obtained RFS values of **0.269** and **0.604**, respectively. These experiments provide additional evidence about performance on another writing system and on damage modeled on patterns observed in historical documents. Severe stroke loss, overlapping characters, fading, staining, and different handwriting styles still require separate evaluation.
 
-In a small-scale expert evaluation, 10% of the judgments classified SAGE's damaged strokes as correctly restored and 90% as partially restored. All judgments classified intact strokes as faithfully preserved. Quantifying agreement between expert judgments and the regional metrics would require a larger evaluation with paired expert ratings and metric scores.
+In a small-scale expert evaluation, SAGE achieved at least partial damaged-stroke recovery in 100% of judgments, compared with 57.1%–78.6% for the baselines. For intact strokes, its faithful-preservation rate was 100%, compared with 42.9% for Blind-Omni, the strongest baseline on this criterion. Quantifying agreement between expert judgments and the regional metrics would require a larger evaluation with paired expert ratings and metric scores.
 
 ## Closing Remarks
 
