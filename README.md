@@ -108,7 +108,7 @@ The inference configurations used in our experiments are provided below.
 
 | Baseline | Inference configuration |
 |---|---|
-| Blind-Omni | The degraded image is directly processed using the fine-tuned model based on the authors'. |
+| Blind-Omni | The degraded image is directly processed using the fine-tuned model based on the authors' official implementation. |
 | GSDM | Official structure prediction and restoration modules, input resolution of 64 × 256 (height × width), and one sampling step. The structure is predicted from the degraded image. |
 | DiffBIR | Official v2.1 implementation, 1× denoising, LLaVA-generated captions, `cfg_scale=8`, and `noise_aug=0`. Cleaning tile size/stride: 256/128; VAE tile size: 256; diffusion tile size/stride: 512/256. |
 | HYPIR |Official pretrained weights based on Stable Diffusion 2.1 Base with an original LoRA rank of 256, followed by Manchu-specific LoRA adaptation ($r=16$, $\alpha=8$). Inference uses `model_t=200`, `coeff_t=200`, 4× upscaling, tile size/stride of 512/256, and random seed 231. Outputs are resized to the reference dimensions before scoring. |
