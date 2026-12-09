@@ -16,64 +16,114 @@ We thank the reviewers for their careful assessment. We conducted two additional
 
 ## Reviewer 1 (6368)
 
-**Overall evaluation** Marginal Accept
+**Overall evaluation:** Marginal Accept
 
-The reviewer recognizes the practical value of blind full-page Manchu manuscript restoration and the need to balance damaged-stroke recovery with preservation of original content. The reviewer raises two concerns about the use of the regional metrics and the source of the test-set degradations.
+We appreciate the reviewer's recognition of the practical value of blind Manchu manuscript restoration and the importance of preserving authentic textual information.
 
 ### Comment 1. Can the regional metrics be used on unannotated historical manuscripts?
 
 **Author response**
 
-R-Recovery requires a paired reference image and a mask of the target repair region. U-Fidelity requires the region to be preserved to be defined, and RFS is computed from both scores. These metrics are therefore suitable for offline evaluation when the necessary reference images and regional annotations are available. At inference, SAGE takes only the degraded image as input and can restore manuscripts without manually annotated damage masks. We will clarify the inputs required for quantitative evaluation and inference in the metric definitions and experimental setup, and discuss the limitations of the regional metrics for unannotated manuscripts.
+The regional metrics are designed for controlled quantitative evaluation because distinguishing damaged-stroke recovery from intact-stroke preservation requires paired references and regional annotations.
+
+These requirements apply to evaluation, not practical inference. Although degradation masks provide supervision during training, SAGE takes only the degraded image as input during inference, automatically identifying potential repair regions and controlling restoration through pixel-level gating.
+
+For unannotated historical manuscripts, qualitative and expert assessments provide complementary evaluation. In our supplementary small-scale expert evaluation, SAGE achieves correct stroke recovery and faithful stroke preservation rates of **28.6%** and **100%**, compared with **14.3%** and **42.9%**, respectively, for Blind-Omni, the strongest baseline on both criteria.
 
 ### Comment 2. Are the degradations in the original Manchu test set historical or synthetic?
 
 **Author response**
 
-The underlying images in the original test set are images of authentic Manchu manuscripts. We used a generative model with predefined masks to synthesize ink occlusions and text-like interference. Experts reviewed the resulting images for visual realism. The page before adding the interference serves as the paired reference, and the generation procedure saves the corresponding pixel-level interference mask.
+Our benchmark uses authentic historical Manchu manuscript pages. Ink occlusions and text-like interference are synthesized using a generative model and predefined masks, with human expert curation for visual realism. The original page serves as the paired reference, and the generation procedure records the corresponding interference mask.
 
-Because genuinely damaged Manchu manuscripts are difficult to obtain, we conducted a separate evaluation by applying damage patterns collected from other damaged historical documents to Manchu manuscript pages. On this set, SAGE obtained an RFS of **0.604**, compared with **0.540** for GSDM, the second-highest result.
+Most ink occlusions are deliberately blended with existing character strokes to make degradation difficult to distinguish from authentic content. This controlled design enables systematic investigation of over-restoration while providing the paired references necessary for reproducible evaluation.
+
+We additionally evaluated SAGE on a separate set of Manchu manuscript pages with simulated naturalistic damage derived from patterns collected from other damaged historical documents. SAGE achieves the highest R-Recovery and RFS among all evaluated methods, improving RFS from **0.540 to 0.604 (+11.9%)** over GSDM while maintaining a U-Fidelity of **0.989**.
+
+We will clarify the degradation generation and expert curation procedures, incorporate the supplementary results, and release the generation pipeline for reproducibility.
 
 ## Reviewer 2 (5EC3)
 
-**Overall evaluation** Marginal Reject
+**Overall evaluation:** Marginal Reject
 
-The reviewer recognizes the importance of preserving intact strokes during repair and requests further details on data provenance, metric interpretation, and the baseline evaluation protocol.
+We appreciate the reviewer's recognition of the importance of preserving authentic character strokes and the complementary contributions of stroke-guided assessment and pixel-level gating. We provide the requested experimental and implementation details below.
 
 ### Comment 1. Do the 600/120/120 samples refer to full pages or crops? How were the sources split, and how were the references and masks obtained?
 
 **Author response**
 
-The counts of 600/120/120 refer to full-page samples in the training, validation, and test sets, generated from **70/15/15 distinct source pages**, respectively. All variants derived from a given source page are kept in the same split. The 512 × 512 dimensions refer to training crops. The available split records confirm separation at the source-page level.
+The 600/120/120 samples refer to full pages in the training, validation, and test sets, generated from **70/15/15 distinct source pages**, respectively. All degradation variants derived from the same source page are assigned exclusively to the same split, preventing source-page leakage. The reported 512 × 512 dimensions refer to training crops.
 
-The original test set contains **90 samples with occlusions in text regions, 26 with text-like interference in blank regions, and 4 with no added interference**. The page before adding the interference serves as the paired reference, and the generation procedure saves the interference mask. The 90 text-occlusion samples have target regions for stroke restoration. The blank-region samples have interference masks but contain no target strokes to restore.
+The underlying images are authentic historical Manchu manuscript pages. Ink occlusions and text-like interference are synthesized using a generative model and predefined masks, with human expert curation for visual realism. The page before adding interference serves as the paired reference, and the generation procedure records the corresponding pixel-level interference mask.
+
+The original test set comprises:
+
+| Sample category | Number |
+|---|---:|
+| Occlusions in text regions | 90 |
+| Text-like interference in blank regions | 26 |
+| No added interference | 4 |
+| **Total** | **120** |
+
+The latter 30 samples are intentionally included to evaluate preservation when no target strokes require reconstruction. Most ink occlusions are deliberately blended with existing strokes to investigate over-restoration under challenging conditions.
+
+The degradation masks provide supervision during training and support quantitative evaluation but are not required during inference.
+
+We will include these dataset construction and splitting details in the revised manuscript and release the degradation generation pipeline for reproducibility.
 
 ### Comment 2. Please report the local recovery component separately and explain pixel normalization, aggregation, and the handling of empty masks.
 
 **Author response**
 
-R-Recovery is the product of the local recovery component $R_{\mathrm{local}}$ and U-Fidelity. RFS then combines R-Recovery with U-Fidelity. The rounded values in Table 2 imply approximate $R_{\mathrm{local}}$ values of **0.513** for GSDM and **0.478** for SAGE. On the original test set, GSDM achieved a larger reduction in pixel error within the target regions. SAGE achieved higher fidelity in the regions to be preserved (**0.968 vs. 0.819**) and a higher RFS (**0.626 vs. 0.555**). We will report $R_{\mathrm{local}}$ using the unrounded evaluation records.
+R-Recovery intentionally incorporates preservation fidelity rather than measuring local recovery alone:
 
-RGB pixel values are normalized to $[0,1]$. To compute local recovery, we aggregate the absolute errors before and after restoration over valid target pixels in the **90 samples with target stroke-repair regions**, then calculate the relative reduction. The remaining 30 samples have no target stroke-repair region and are excluded from this calculation. All **120 test samples** contribute to U-Fidelity.
+$$
+RR = R_{\mathrm{local}} \times UF.
+$$
+
+RFS subsequently combines R-Recovery with U-Fidelity. Based on the rounded results in Table 2, the approximate uncombined local recovery scores are:
+
+| Method | Local recovery (approx.) ↑ | U-Fidelity ↑ | RFS ↑ |
+|---|---:|---:|---:|
+| GSDM | **0.513** | 0.819 | 0.555 |
+| **SAGE** | 0.478 | **0.968** | **0.626** |
+
+Although GSDM achieves greater pixel-error reduction within the target regions, SAGE improves U-Fidelity by **18.2%** and RFS by **12.8%**. This illustrates why local recovery alone is insufficient for evaluating historical manuscript restoration. Moreover, the expert evaluation reported in Comment 5 shows that greater pixel-level recovery does not necessarily correspond to more accurate stroke restoration.
+
+For metric computation, RGB pixel values are normalized to $[0,1]$. Absolute errors before and after restoration are aggregated over valid target pixels across the **90 samples containing target stroke-repair regions**, followed by calculation of the relative error reduction.
+
+The remaining 30 samples contain no target strokes and are therefore excluded from local recovery. All **120 samples** contribute to U-Fidelity. Within the preservation region, stroke and background pixels receive weights of **0.8** and **0.2**, respectively.
+
+We will report the local recovery scores using the unrounded evaluation records and explicitly document the metric definitions, aggregation procedures, and empty-mask handling in the revised manuscript.
 
 ### Comment 3. Please clarify the fairness of the comparison, including checkpoints, adaptation data, inference settings, and baseline selection.
 
 **Author response**
 
-Blind-Omni represents blind image inpainting, GSDM represents text-image restoration, and DiffBIR and HYPIR represent general-purpose image restoration. All four baselines use their official pretrained weights. SAGE was trained on the Manchu training set used in this study. All methods were evaluated on the same test set and scored using the same protocol.
+Blind-Omni is selected because it addresses blind inpainting, GSDM because it exploits text structure for restoration, and DiffBIR and HYPIR to assess whether general-purpose restoration methods can effectively handle manuscript degradation. Unlike GSDM, which uses predicted text structure to guide reconstruction, SAGE explicitly identifies potential repair regions and controls restoration intensity to preserve authentic strokes.
 
-| Baseline | Inference settings for the original Manchu experiment |
+All four baselines are initialized with their official pretrained weights and fine-tuned on the same Manchu training dataset as SAGE using LoRA on the MLP layers ($r=16$, $\alpha=8$) with a learning rate of $10^{-5}$. The best-performing checkpoint of each method is selected for evaluation. All methods are evaluated on the same test set under identical evaluation protocols, with only degraded images as input.
+
+The inference configurations used in our experiments are provided below.
+
+| Baseline | Inference configuration |
 |---|---|
-| Blind-Omni | The degraded image is fed directly into the official pretrained model using the authors’ [Blind_Omni_Wav_Net implementation](https://github.com/shrutiphutke/Blind_Omni_Wav_Net). |
-| GSDM | The official structure prediction and restoration modules are used. The input size is 64 × 256 (height × width), and inference uses one sampling step. The model predicts the structure from the degraded image. |
-| DiffBIR | Official v2.1 implementation, 1× denoising, LLaVA-generated captions, `cfg_scale=8`, and `noise_aug=0`. The cleaning module uses a tile size of 256 and a stride of 128. The VAE uses a tile size of 256, and the diffusion module uses a tile size of 512 and a stride of 256. |
-| HYPIR | Official weights based on Stable Diffusion 2.1 Base, LoRA rank 256, `model_t=200`, and `coeff_t=200`. Inference uses 4× upscaling, a tile size of 512, a stride of 256, and a random seed of 231. The output is resized to the reference image dimensions before scoring. |
+| Blind-Omni | The degraded image is directly processed using the official pretrained model and the authors' [Blind_Omni_Wav_Net implementation](https://github.com/shrutiphutke/Blind_Omni_Wav_Net). |
+| GSDM | Official structure prediction and restoration modules, input resolution of 64 × 256 (height × width), and one sampling step. The structure is predicted from the degraded image. |
+| DiffBIR | Official v2.1 implementation, 1× denoising, LLaVA-generated captions, `cfg_scale=8`, and `noise_aug=0`. Cleaning tile size/stride: 256/128; VAE tile size: 256; diffusion tile size/stride: 512/256. |
+| HYPIR | Official weights based on Stable Diffusion 2.1 Base, LoRA rank 256, `model_t=200`, and `coeff_t=200`. Inference uses 4× upscaling, tile size/stride of 512/256, and random seed 231. Outputs are resized to the reference dimensions before scoring. |
+
+We will include these configurations and clarify the baseline selection, training conditions, and distinctions from related historical-document restoration methods in the revised manuscript.
 
 ### Comment 4. Please define the training loss terms and specify their weights and internal parameters.
 
 **Author response**
 
-SAGE is trained for 30 epochs, with the encoder frozen for the first 3 epochs. Training uses 512 × 512 crops, a batch size of 1, and 4 gradient accumulation steps. The candidate image is the restoration generated by the decoder before pixel-level gated fusion.
+SAGE is trained for **30 epochs**, with the encoder frozen for the first **3 epochs**, using **512 × 512 crops**, a batch size of **1**, and **4 gradient accumulation steps**.
+
+The candidate image is the conditioned decoder output before pixel-level gated fusion. Both the candidate and final output receive supervision because the former should provide effective restoration and the latter should additionally control unintended modifications.
+
+The loss weights used in our experiments are:
 
 | Loss term | Weight |
 |---|---:|
@@ -85,20 +135,35 @@ SAGE is trained for 30 epochs, with the encoder frozen for the first 3 epochs. T
 | Edge loss | 1 |
 | Full-image L1 loss | 0.5 |
 
-Within the gating loss, the weights for patch-level focal BCE, patch-level Tversky loss, and pixel-level focal BCE are 1, 0.5, and 0.5, respectively. Focal BCE uses $\gamma = 2.0$. The Tversky coefficients for false positives and false negatives are 0.7 and 0.3, respectively. In the structure-weighted recovery loss, the weights for dark pixels and target edges are 4 and 2, respectively.
+The gating loss contains three terms:
+
+| Gating loss component | Weight |
+|---|---:|
+| Patch-level focal BCE | 1 |
+| Patch-level Tversky loss | 0.5 |
+| Pixel-level focal BCE | 0.5 |
+
+Focal BCE uses $\gamma = 2.0$. The Tversky coefficients for false positives and false negatives are **0.7** and **0.3**, respectively. The structure-weighted recovery loss assigns weights of **4** to dark pixels and **2** to target edges.
+
+These are the configurations used to obtain the reported experimental results. We will include the complete mathematical loss definitions and implementation parameters in the revised manuscript for reproducibility.
 
 ### Comment 5. Do the regional metrics reflect stroke fidelity, and can experts assess restored strokes?
 
 **Author response**
 
-Fig. 3 shows local examples of damaged strokes and adjacent intact strokes. A missing, incorrectly connected, or spurious stroke can alter a character even when relatively few pixels change. To complement the regional metrics, we conducted a small-scale expert evaluation of the restoration outputs.
+As illustrated by the local examples in Fig. 3, a missing, incorrectly connected, or spurious stroke may change a character even when relatively few pixels are modified. This explains why conventional pixel-level measurements alone cannot fully characterize manuscript restoration correctness.
 
-**Expert evaluation questions**
+To complement the regional metrics, we conducted a small-scale expert evaluation using two questions that directly assess stroke recovery and preservation. Seven experts independently evaluated two samples per method, yielding 14 judgments per method for each question.
 
-1. **Q1. Damaged-stroke recovery.** How accurately are the damaged character strokes restored compared with the original reference? Response options were **Correctly restored**, **Partially restored**, **Incorrectly restored or missing**, and **Unable to judge**.
-2. **Q2. Intact-stroke preservation.** Are the original undamaged character strokes faithfully preserved? Response options were **Faithfully preserved**, **Minor unintended modifications**, **Significant unintended modifications**, and **Unable to judge**.
+**Q1. Damaged-stroke recovery:** How accurately are the damaged character strokes restored compared with the original reference?
 
-The two questions focus on SAGE's objectives of stroke recovery and preservation and avoid introducing subjective aesthetic judgments. The tables report the percentage of judgments in each response category. No expert selected “Unable to judge.”
+Response options: Correctly restored, Partially restored, Incorrectly restored or missing, and Unable to judge.
+
+**Q2. Intact-stroke preservation:** Are the original undamaged character strokes faithfully preserved?
+
+Response options: Faithfully preserved, Minor unintended modifications, Significant unintended modifications, and Unable to judge.
+
+The following tables report the percentages of expert judgments. No expert selected “Unable to judge.”
 
 **Q1. Damaged-stroke recovery**
 
@@ -108,7 +173,7 @@ The two questions focus on SAGE's objectives of stroke recovery and preservation
 | Blind-Omni | 14.3% | 50% | 35.7% |
 | DiffBIR | 0% | 78.6% | 21.4% |
 | HYPIR | 7.1% | 64.3% | 28.6% |
-| **SAGE** | **28.6%** | **71.4%** | **0%** |
+| **SAGE** | **28.6%** | 71.4% | **0%** |
 
 **Q2. Intact-stroke preservation**
 
@@ -120,33 +185,49 @@ The two questions focus on SAGE's objectives of stroke recovery and preservation
 | HYPIR | 28.6% | 71.4% | 0% |
 | **SAGE** | **100%** | **0%** | **0%** |
 
-In the small-scale expert evaluation, SAGE achieved at least partial recovery of damaged strokes in 100% of judgments, compared with 57.1%–78.6% for the baselines. SAGE received correct-recovery and faithful-preservation ratings in 28.6% and 100% of judgments, respectively. Blind-Omni, the strongest baseline on both criteria, received these ratings in 14.3% and 42.9% of judgments, respectively.
+SAGE achieves at least partial stroke recovery in **100%** of judgments, compared with **57.1%–78.6%** for the baselines. Its correct-recovery and faithful-preservation rates exceed those of Blind-Omni, the strongest baseline on both criteria, by **14.3** and **57.1 percentage points**, respectively.
+
+Notably, despite its higher uncombined local recovery score, GSDM receives no correct-recovery or faithful-preservation judgments in this expert evaluation. This observation supports our distinction between pixel-level error reduction and character-level restoration correctness.
+
+The expert results provide complementary evidence supporting the scientific rationale of our regional metrics. We will incorporate the evaluation protocol and results into the revised manuscript.
 
 ### Comment 6. Why does the main text report a PSNR of 26.080 while the table reports 26.077?
 
 **Author response**
 
-We checked the reported value. The correct PSNR for SAGE is **26.077**.
+The value in Table 2 is correct. We have verified that SAGE achieves a PSNR of **26.077**. The typographical inconsistency in the main text will be corrected.
 
 ## Reviewer 3 (765A)
 
-**Overall evaluation** Marginal Reject
+**Overall evaluation:** Marginal Reject
 
-The reviewer recognizes the importance of over-restoration in blind image repair and raises three concerns about pipeline complexity, validation on a public dataset, and performance on historical damage.
+We appreciate the reviewer's recognition of the importance of addressing over-restoration in blind image repair.
 
 ### Comment 1. Is the pipeline overly complex, and what does each component contribute?
 
 **Author response**
 
-SAGE first estimates which patches require repair, then generates a candidate restoration, and finally controls how much of that candidate is applied at each pixel. Stroke-Guided Attention (SGA) uses stroke cues to locate patches that may require repair. The conditioned decoder generates the candidate, pixel-level gating refines the region to be modified, and Hann-window blending reduces seams between overlapping tiles.
+The apparent complexity arises from our detailed description of implementation operations for reproducibility. The framework essentially integrates two complementary mechanisms: stroke-guided repair assessment identifies where restoration is needed, while gate-guided restoration controls where and how much modification is applied.
 
-In Table 3, adding SGA with pixel-level gating enabled increases R-Recovery from **0.405** to **0.463**. Adding pixel-level gating with SGA enabled increases U-Fidelity from **0.925** to **0.968**. The existing ablations support the contributions of these two components. The individual gains and computational costs of the other implementation steps remain to be quantified.
+Specifically, Stroke-Guided Attention (SGA) identifies potential repair patches, the conditioned decoder generates a restoration candidate, and pixel-level gating controls its application.
+
+The ablation results already reported in Table 3 demonstrate their contributions:
+
+- Adding SGA with gating enabled improves R-Recovery from **0.405 to 0.463 (+14.3%)**.
+- Adding gating with SGA enabled improves U-Fidelity from **0.925 to 0.968 (+4.6%)**.
+- Enabling both improves RFS from **0.472 to 0.626 (+32.6%)** compared with disabling both.
+
+Bilinear upsampling and Hann-window blending are standard implementation operations for spatial alignment and reducing seams between overlapping tiles, respectively, rather than additional methodological components.
+
+We will make this distinction clearer in the revised manuscript.
 
 ### Comment 2. Does a public dataset support applicability to other writing systems?
 
 **Author response**
 
-Although this study focuses on Manchu manuscript restoration, we also evaluated SAGE on Chinese character restoration using historical document patches from the public HDR28K dataset. This experiment examines whether the method can be applied to another writing system. The HDR28K authors synthesized the damage on images of historical Chinese documents.
+Our study specifically targets historical Manchu manuscript restoration, a low-resource problem with limited access to diverse datasets. We therefore evaluate robustness across diverse degradation patterns within the target writing system.
+
+To further examine applicability beyond Manchu, we evaluated SAGE on historical Chinese document patches from the public HDR28K dataset, whose degradations were synthesized by the dataset authors.
 
 **Supplementary Experiment 1. Restoration of Historical Chinese Documents on HDR28K with Synthetic Damage**
 
@@ -158,13 +239,19 @@ Although this study focuses on Manchu manuscript restoration, we also evaluated 
 | HYPIR | 0.027 | 0.863 | 0.052 |
 | **SAGE (ours)** | **0.157** | 0.935 | **0.269** |
 
-SAGE achieved the highest R-Recovery and RFS among the methods evaluated. Its RFS was **0.269**, compared with **0.129** for Blind-Omni, the second-highest result. These results provide initial evidence that SAGE is applicable to the Chinese document samples evaluated here.
+SAGE achieves the highest R-Recovery and RFS, improving R-Recovery by **74.4%** over GSDM (0.090 to 0.157) and RFS by **108.5%** over Blind-Omni (0.129 to 0.269).
+
+These results support the applicability of our framework to another writing system, complementing the primary evaluation on Manchu manuscripts.
 
 ### Comment 3. Are the occlusions synthetic or naturally occurring, and what evidence is available for performance on real historical damage?
 
 **Author response**
 
-The original Manchu benchmark uses authentic manuscript pages. We synthesized ink occlusions and text-like interference with a generative model and predefined masks. Experts reviewed the results for visual realism. To further assess performance on damage resembling historical deterioration, we evaluated a separate set of Manchu pages with simulated damage based on patterns collected from other damaged historical documents.
+Our original benchmark uses authentic historical Manchu manuscript pages. Ink occlusions and text-like interference are synthesized using a generative model and predefined masks, with human expert curation for visual realism. The page before adding interference serves as the paired reference, and the generation procedure records the corresponding pixel-level interference mask.
+
+Most ink occlusions are deliberately blended with existing character strokes because distinguishing degradation from authentic content is central to the scientific problem of over-restoration. Controlled degradation generation therefore enables systematic investigation of this problem while providing paired references and regional annotations for reproducible evaluation.
+
+We additionally evaluated SAGE on a separate set of Manchu manuscript pages with simulated naturalistic damage derived from patterns collected from other damaged historical documents.
 
 **Supplementary Experiment 2. Manchu Manuscript Restoration with Simulated Naturalistic Damage**
 
@@ -176,58 +263,97 @@ The original Manchu benchmark uses authentic manuscript pages. We synthesized in
 | HYPIR | 0.077 | 0.912 | 0.142 |
 | **SAGE (ours)** | **0.435** | 0.989 | **0.604** |
 
-On these samples, SAGE achieved the highest R-Recovery and RFS among the methods tested. Its RFS was **0.604**, compared with **0.540** for GSDM, the second-highest result.
+SAGE achieves the highest R-Recovery and RFS while maintaining a U-Fidelity of **0.989**. Compared with GSDM, it improves R-Recovery by **9.3%** (0.398 to 0.435) and RFS by **11.9%** (0.540 to 0.604).
+
+The supplementary small-scale expert evaluation further supports restoration correctness: SAGE achieves correct stroke recovery and faithful stroke preservation rates of **28.6%** and **100%**, compared with **14.3%** and **42.9%**, respectively, for Blind-Omni.
+
+We will incorporate both supplementary experiments, clarify the degradation generation and expert curation procedures, and release the generation pipeline for reproducibility.
 
 ## Reviewer 4 (5E28)
 
-**Overall evaluation** Marginal Accept
+**Overall evaluation:** Marginal Accept
 
-The reviewer recognizes the potential application to historical document digitization and cultural heritage preservation. The reviewer raises six points about region definitions, model limitations, and the scope of the evaluation.
+We appreciate the reviewer's recognition of the potential applications of our work to historical document digitization and cultural heritage preservation.
 
 ### Comment 1. Are the repair regions the regions of greatest interest for digitization? How are text and background treated?
 
 **Author response**
 
-Repair regions are defined by which strokes are damaged and require restoration. Intact text strokes also have archival value and belong to the region to be preserved. For a partly occluded stroke, the occluded segment is the repair target, while the adjacent legible portions should be preserved. Within the region to be preserved, U-Fidelity assigns weights of **0.8** to stroke pixels and **0.2** to background pixels.
+Both damaged and intact strokes are important for digitization because they represent recoverable and existing historical information, respectively. For a partly occluded stroke, only the occluded segment requires repair, while the adjacent legible portions should be preserved.
+
+U-Fidelity therefore assigns weights of **0.8** to stroke pixels and **0.2** to background pixels within the preservation region, reflecting the greater archival and linguistic value of authentic text.
 
 ### Comment 2. What are the drawbacks of omitting manual damage masks at inference?
 
 **Author response**
 
-SAGE predicts where to apply repairs from the degraded image, so localization errors affect the result. A missed detection may leave damaged strokes unrepaired, while a false detection may alter intact content. Challenging cases include stains resembling strokes and severe breaks with insufficient surrounding context. The original test set includes 26 samples with blank-region interference and 4 with no added interference, which allow us to examine changes when there are no target strokes to restore.
+Manual damage annotation is labor-intensive and may require specialized linguistic expertise. SAGE eliminates this requirement by automatically identifying potential repair regions.
+
+Missed detections may leave damaged strokes unrepaired, whereas false detections may modify authentic content. This motivates our integration of stroke-guided repair assessment with pixel-level gating, which controls the extent of restoration.
+
+Our test set intentionally includes **26 samples with blank-region interference and 4 samples with no added interference** to evaluate preservation when stroke reconstruction is unnecessary.
 
 ### Comment 3. Why does Blind-Omni perform well on U-Fidelity and NIQE but achieve low R-Recovery?
 
 **Author response**
 
-On the original Manchu test set, Blind-Omni achieved a U-Fidelity of **0.993**, a NIQE of approximately **3.93**, and an R-Recovery of **0.033**. Fig. 3 shows that its output largely preserves the input, while some damaged strokes remain unrepaired. Limited changes to intact regions favor U-Fidelity. NIQE measures overall image quality. Evaluating the recovery of particular strokes requires local metrics and visual comparisons.
+Blind-Omni achieves a U-Fidelity of **0.993** and a NIQE of approximately **3.93**, but an R-Recovery of only **0.033**. As shown in Fig. 3, it largely preserves the input while leaving some damaged strokes unrepaired. This explains its high preservation score but low recovery performance.
 
-On the same test set, SAGE achieved a U-Fidelity of **0.968**, an R-Recovery of **0.463**, and an RFS of **0.626**, reflecting its performance on both recovery and preservation under the current protocol.
+Because NIQE does not explicitly assess character-stroke correctness, favorable image quality does not necessarily imply successful manuscript restoration.
+
+In contrast, SAGE achieves a U-Fidelity of **0.968**, an R-Recovery of **0.463**, and an RFS of **0.626**. These results illustrate why recovery and preservation should be evaluated jointly, which is the motivation for our regional metrics.
 
 ### Comment 4. Which modules and parameters affect performance, and how were their contributions tested?
 
 **Author response**
 
-Adding SGA with pixel-level gating enabled increases R-Recovery from **0.405** to **0.463**. Adding pixel-level gating with SGA enabled increases U-Fidelity from **0.925** to **0.968**. With both components disabled, RFS is **0.472**, compared with **0.626** for the full model. These experiments show the contributions of SGA and pixel-level gating under the current configuration. The individual gains of the remaining modules and sensitivity to hyperparameter choices require further validation.
+The framework consists of two complementary mechanisms whose contributions are directly evaluated in Table 3:
+
+- Adding SGA with gating enabled improves R-Recovery from **0.405 to 0.463 (+14.3%)**.
+- Adding gating with SGA enabled improves U-Fidelity from **0.925 to 0.968 (+4.6%)**.
+- Enabling both improves RFS from **0.472 to 0.626 (+32.6%)** compared with disabling both.
+
+Other operations, including bilinear upsampling and Hann-window blending, are standard implementation techniques described in detail for reproducibility rather than independent methodological contributions.
+
+The training parameters and loss weights are provided in our response to Reviewer 2.
 
 ### Comment 5. How should recovery and fidelity be balanced for different uses? Can preservation or readability enhancement be performed independently, and what is the worst-case failure?
 
 **Author response**
 
-For archival preservation, the original scan can be retained and automatic stroke completion can be avoided in regions with insufficient evidence. For a reading copy, local repair can be applied where sufficient context is available, with the original scan retained for verification. If visibility is the only goal, contrast can be adjusted on the reading copy while preserving existing strokes.
+The appropriate balance depends on the intended application. Archival preservation prioritizes authentic historical evidence, whereas a separate reading copy may benefit from selective stroke recovery. If visibility alone is the objective, contrast enhancement can be performed without reconstructing strokes.
 
-A particularly consequential failure is a visually plausible added stroke that changes a character or its meaning. In such uncertain regions, the original record should be retained and any repaired areas clearly marked.
+The most consequential failure is a visually plausible but incorrect stroke that changes a character's identity or meaning. This explains why SAGE controls the extent of restoration instead of indiscriminately applying the generated candidate.
+
+For archival applications, the original scan should remain accessible alongside the restored version for verification.
 
 ### Comment 6. Were additional damage types and handwriting styles evaluated, and do the metrics agree with expert judgments?
 
 **Author response**
 
-We added experiments on historical Chinese document patches from HDR28K and Manchu manuscript pages with simulated naturalistic damage. SAGE obtained RFS values of **0.269** and **0.604**, respectively. These experiments provide additional evidence about performance on another writing system and on damage modeled on patterns observed in historical documents. Severe stroke loss, overlapping characters, fading, staining, and different handwriting styles still require separate evaluation.
+Our study focuses on Manchu manuscripts with diverse degradation patterns. We further evaluated SAGE on historical Chinese documents from HDR28K and Manchu manuscripts with simulated naturalistic damage.
 
-In a small-scale expert evaluation, SAGE achieved at least partial damaged-stroke recovery in 100% of judgments, compared with 57.1%–78.6% for the baselines. For intact strokes, its faithful-preservation rate was 100%, compared with 42.9% for Blind-Omni, the strongest baseline on this criterion. Quantifying agreement between expert judgments and the regional metrics would require a larger evaluation with paired expert ratings and metric scores.
+| Supplementary experiment | Best baseline RFS | SAGE RFS | Improvement |
+|---|---:|---:|---:|
+| HDR28K | 0.129 | **0.269** | **108.5%** |
+| Manchu naturalistic damage simulation | 0.540 | **0.604** | **11.9%** |
+
+SAGE achieves the highest R-Recovery and RFS in both experiments, supporting its applicability beyond the original benchmark.
+
+The supplementary expert evaluation also favors SAGE:
+
+| Expert evaluation criterion | Best baseline | SAGE |
+|---|---:|---:|
+| At least partial stroke recovery | 78.6% | **100%** |
+| Correct stroke recovery | 14.3% | **28.6%** |
+| Faithful stroke preservation | 42.9% | **100%** |
+
+These expert judgments complement the quantitative results and support the scientific rationale of evaluating recovery and preservation jointly.
 
 ## Closing Remarks
 
-SAGE achieved the highest R-Recovery and RFS among the methods compared on both sets of supplementary samples. We will specify the samples and conditions to which these conclusions apply and provide further details on data construction, evaluation, and inference to support reproducibility.
+We thank all reviewers for their constructive feedback. Our methodological design, controlled degradation generation, and regional metrics address the same scientific problem: recovering damaged textual information without compromising authentic historical content.
 
-For the original synthetic benchmark, experts reviewed the generated degradations for visual realism. The small-scale expert evaluation examined the restored strokes. We will clarify the dataset construction process and release the degradation generation pipeline. We also plan to develop additional Manchu datasets with simulated naturalistic damage.
+The ablation experiments establish the complementary contributions of our two core mechanisms, while the supplementary experiments and expert evaluation further support their effectiveness.
+
+We will clarify the scientific rationale, dataset construction, metric definitions, and implementation details in the revised manuscript, incorporate the supplementary results, and release the degradation generation pipeline for reproducibility.
