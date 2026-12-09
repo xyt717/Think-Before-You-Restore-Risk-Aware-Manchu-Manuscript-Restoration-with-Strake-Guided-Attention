@@ -34,7 +34,7 @@ For unannotated historical manuscripts, qualitative and expert assessments provi
 
 **Author response**
 
-Our benchmark uses authentic historical Manchu manuscript pages. Ink occlusions and text-like interference are synthesized using a generative model and predefined masks, with human expert curation for visual realism. The original page serves as the paired reference, and the generation procedure records the corresponding interference mask.
+Our benchmark uses authentic historical Manchu manuscript pages. Ink occlusions and text-like interference are synthesized using Microsoft's Genalog and our predefined masks, with human expert curation for visual realism. The original page serves as the paired reference, and the generation procedure records the corresponding interference mask.
 
 Most ink occlusions are deliberately blended with existing character strokes to make degradation difficult to distinguish from authentic content. This controlled design enables systematic investigation of over-restoration while providing the paired references necessary for reproducible evaluation.
 
@@ -102,16 +102,16 @@ We will report the local recovery scores using the unrounded evaluation records 
 
 Blind-Omni is selected because it addresses blind inpainting, GSDM because it exploits text structure for restoration, and DiffBIR and HYPIR to assess whether general-purpose restoration methods can effectively handle manuscript degradation. Unlike GSDM, which uses predicted text structure to guide reconstruction, SAGE explicitly identifies potential repair regions and controls restoration intensity to preserve authentic strokes.
 
-All four baselines are initialized with their official pretrained weights and fine-tuned on the same Manchu training dataset as SAGE using LoRA on the MLP layers ($r=16$, $\alpha=8$) with a learning rate of $10^{-5}$. The best-performing checkpoint of each method is selected for evaluation. All methods are evaluated on the same test set under identical evaluation protocols, with only degraded images as input.
+All four baselines are initialized with their official pretrained weights and fine-tuned on the same Manchu training dataset as SAGE using LoRA on the MLP layers ($r=16$, $\alpha=8$) with a learning rate of $10^{-5}$. The best-performing checkpoint of each method on the validation set is selected for evaluation. All methods are evaluated on the same test set under identical evaluation protocols, with only degraded images as input.
 
 The inference configurations used in our experiments are provided below.
 
 | Baseline | Inference configuration |
 |---|---|
-| Blind-Omni | The degraded image is directly processed using the official pretrained model and the authors' [Blind_Omni_Wav_Net implementation](https://github.com/shrutiphutke/Blind_Omni_Wav_Net). |
+| Blind-Omni | The degraded image is directly processed using the fine-tuned model based on the authors'. |
 | GSDM | Official structure prediction and restoration modules, input resolution of 64 × 256 (height × width), and one sampling step. The structure is predicted from the degraded image. |
 | DiffBIR | Official v2.1 implementation, 1× denoising, LLaVA-generated captions, `cfg_scale=8`, and `noise_aug=0`. Cleaning tile size/stride: 256/128; VAE tile size: 256; diffusion tile size/stride: 512/256. |
-| HYPIR | Official weights based on Stable Diffusion 2.1 Base, LoRA rank 256, `model_t=200`, and `coeff_t=200`. Inference uses 4× upscaling, tile size/stride of 512/256, and random seed 231. Outputs are resized to the reference dimensions before scoring. |
+| HYPIR |Official pretrained weights based on Stable Diffusion 2.1 Base with an original LoRA rank of 256, followed by Manchu-specific LoRA adaptation ($r=16$, $\alpha=8$). Inference uses `model_t=200`, `coeff_t=200`, 4× upscaling, tile size/stride of 512/256, and random seed 231. Outputs are resized to the reference dimensions before scoring. |
 
 We will include these configurations and clarify the baseline selection, training conditions, and distinctions from related historical-document restoration methods in the revised manuscript.
 
@@ -247,7 +247,7 @@ These results support the applicability of our framework to another writing syst
 
 **Author response**
 
-Our original benchmark uses authentic historical Manchu manuscript pages. Ink occlusions and text-like interference are synthesized using a generative model and predefined masks, with human expert curation for visual realism. The page before adding interference serves as the paired reference, and the generation procedure records the corresponding pixel-level interference mask.
+Our original benchmark uses authentic historical Manchu manuscript pages. Ink occlusions and text-like interference are synthesized using Microsoft's Genalog and our predefined masks, with human expert curation for visual realism.The page before adding interference serves as the paired reference, and the generation procedure records the corresponding pixel-level interference mask.
 
 Most ink occlusions are deliberately blended with existing character strokes because distinguishing degradation from authentic content is central to the scientific problem of over-restoration. Controlled degradation generation therefore enables systematic investigation of this problem while providing paired references and regional annotations for reproducible evaluation.
 
