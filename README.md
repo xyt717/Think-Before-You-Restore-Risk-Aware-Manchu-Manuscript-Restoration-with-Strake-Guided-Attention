@@ -54,7 +54,7 @@ We appreciate the reviewer's recognition of the importance of preserving authent
 
 The 600/120/120 samples refer to full pages in the training, validation, and test sets, generated from **70/15/15 distinct source pages**, respectively. All degradation variants derived from the same source page are assigned exclusively to the same split, preventing source-page leakage. The reported 512 × 512 dimensions refer to training crops.
 
-The underlying images are authentic historical Manchu manuscript pages. Ink occlusions and text-like interference are synthesized using a generative model and predefined masks, with human expert curation for visual realism. The page before adding interference serves as the paired reference, and the generation procedure records the corresponding pixel-level interference mask.
+The underlying images are authentic historical Manchu manuscript pages. Ink occlusions and text-like interference are synthesized using Microsoft's Genalog and our predefined masks, with human expert curation for visual realism. The page before adding interference serves as the paired reference, and the generation procedure records the corresponding pixel-level interference mask.
 
 The original test set comprises:
 
